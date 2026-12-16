@@ -114,6 +114,35 @@ if [ -x "$D/scripts/sdd-workspace" ]; then
   { printf '# Migration Implementation Plan\n\n'; cat "$G/docs/f.md"; } > "$G/docs/n.md"; rm -f "$G/n.out"
   (cd "$G" && "$D/scripts/task-brief" docs/n.md 1 "$G/n.out" >/dev/null 2>&1) || true
   grep -q '^migrate it' "$G/n.out" 2>/dev/null && grep -q '^verify it' "$G/n.out" && ok "Task 1 with a Task 1a sub-task briefs both under a title" || bad "titled Task 1 / Task 1a plan did not brief both bodies"
+  # The "Implementation Plan" title exception is for the first heading only; a later level-1 task keeps its own brief.
+  printf '# Foo Implementation Plan\n\n**Goal:** g\n\n# Task 1: one\n\nbody one\n\n# Task 2: Archive the Implementation Plan #\n\nbody two\n\n# Task 3: three\n\nbody three\n' > "$G/docs/p.md"
+  for k in 1 2 3; do rm -f "$G/p$k.out"; (cd "$G" && "$D/scripts/task-brief" docs/p.md $k "$G/p$k.out" >/dev/null 2>&1) || true; done
+  grep -q '^body two' "$G/p2.out" && ! grep -q '^body one' "$G/p2.out" && ! grep -q '^body three' "$G/p2.out" && ! grep -q '^body two' "$G/p1.out" && grep -q '^body one' "$G/p1.out" && grep -q '^body three' "$G/p3.out" \
+    && ok "later level-1 task with an Implementation Plan # suffix keeps its own brief" || bad "later task ending in 'Implementation Plan #' left its own brief"
+  printf '# Task 2FA rollout Implementation Plan#\n\n**Goal:** export\n\n## Task 1: one\n\ndo it\n' > "$G/docs/s.md"
+  refused "closing hash glued to the text is not a title suffix" s.md '# Task 2FA rollout Implementation Plan#'
+  # A BOM at file start or up to three leading spaces still make an ATX heading, in the refusal check too.
+  printf '\xEF\xBB\xBF# Task 1: migrate\n\nmigrate it\n\n## Task 1a: verify\n\nverify it\n' > "$G/docs/o.md"
+  refused "BOM before a task-shaped first heading" o.md '# Task 1: migrate'
+  printf '   # Task 1: migrate\n\nmigrate it\n\n## Task 1a: verify\n\nverify it\n' > "$G/docs/q.md"
+  refused "indented task-shaped first heading" q.md '# Task 1: migrate'
+  { printf '\xEF\xBB\xBF# Migration Implementation Plan\n\n'; cat "$G/docs/f.md"; } > "$G/docs/t.md"; rm -f "$G/t.out"
+  (cd "$G" && "$D/scripts/task-brief" docs/t.md 1 "$G/t.out" >/dev/null 2>&1) || true
+  grep -q '^migrate it' "$G/t.out" 2>/dev/null && grep -q '^verify it' "$G/t.out" && ok "BOM title keeps Task 1 and its Task 1a" || bad "BOM-prefixed title plan lost a task body"
+  # A refusal claims nothing: no workspace, no staged output, nothing on stdout (default invocation, -C, and task-start).
+  R=$(mktemp -d); (cd "$R" && git init -q && git -c user.name=t -c user.email=t@t commit -q --allow-empty -m i && mkdir docs && cp "$G/docs/f.md" "$G/docs/q.md" docs/ && git add docs && git -c user.name=t -c user.email=t@t commit -q -m d)
+  for p in f.md q.md; do
+    for how in default dashC; do
+      rc=0; if [ $how = default ]; then so=$(cd "$R" && "$D/scripts/task-brief" docs/$p 1 2>/dev/null) || rc=$?; else so=$("$D/scripts/task-brief" -C "$R" docs/$p 1 2>/dev/null) || rc=$?; fi
+      [ "$rc" -eq 5 ] && [ -z "$so" ] && [ ! -e "$R/.superpowers" ] && [ -z "$(cd "$R" && git status --porcelain)" ] && ok "refusal ($how, $p) claims no workspace" || bad "refusal ($how, $p) exit $rc, stdout '$so', workspace: $(ls -A "$R/.superpowers" 2>&1 | head -3)"
+    done
+  done
+  TS="$D/../executing-plans/scripts/task-start"
+  if [ -x "$TS" ]; then
+    rc=0; so=$(cd "$R" && "$TS" docs/f.md 1 2>/dev/null) || rc=$?
+    [ "$rc" -eq 5 ] && [ -z "$so" ] && [ ! -e "$R/.superpowers" ] && ok "task-start refusal claims no workspace" || bad "task-start refusal exit $rc, stdout '$so', workspace: $(ls -A "$R/.superpowers" 2>&1 | head -3)"
+  fi
+  rm -rf "$R"
   rm -rf "$G"
 fi
 U="$(cd "$(dirname "$0")/../../skills/using-git-worktrees" && pwd)/SKILL.md"

@@ -104,15 +104,6 @@ if [ ! -f "$plan" ]; then
   exit 2
 fi
 
-if [ $# -eq 3 ]; then
-  out=$3
-else
-  # Invoke via bash rather than direct exec: some extractors (Python zipfile)
-  # strip Unix exec bits when unpacking marketplace packages (#2040).
-  dir=$("${BASH:-bash}" "$here/sdd-workspace" "$plan")
-  out="$dir/task-${n}-brief.md"
-fi
-
 # A task heading is `Task` followed by an ID: letters and digits, optionally
 # dot-separated, containing at least one digit (3, 6b, A1, 2.1). The digit
 # keeps headings like "## Task Overview" or "#### Task notes" from becoming
@@ -144,10 +135,7 @@ fi
 # headings of equal or shallower depth.
 # The plan path goes through ENVIRON, not -v, which would mangle the
 # backslashes of a Windows path.
-stage_tmpout "$out"
-
-rc=0
-TASK_BRIEF_PLAN="$plan" awk -v n="$n" '
+prog='
   function stderr(msg) {
     print msg | "cat >&2"
   }
@@ -192,10 +180,18 @@ TASK_BRIEF_PLAN="$plan" awk -v n="$n" '
     }
   }
 
-  function task_heading_id(line,    id) {
+  # Matching view of a line: a file-start BOM and up to three leading spaces do not stop an ATX heading. The brief keeps the original text.
+  function norm(line, line_no) {
+    if (line_no == 1) sub(/^\357\273\277/, "", line)
+    sub(/^ ? ? ?/, "", line)
+    return line
+  }
+
+  # first: the plan'\''s first heading, the only one that can be a title. A later task keeps its own brief whatever it ends in.
+  function task_heading_id(line, first,    id) {
     if (line !~ /^#+[ \t]+Task[ \t]/) return ""
-    # A plan title is never a task, also when it reads like one ("# Task 2FA rollout Implementation Plan").
-    if (line ~ /^#[ \t].*Implementation Plan[ \t#]*$/) return ""
+    # A plan title is never a task, also when it reads like one ("# Task 2FA rollout Implementation Plan", closing # after a space).
+    if (first && line ~ /^#[ \t].*Implementation Plan([ \t]+#+)?[ \t]*$/) return ""
     id = line
     sub(/^#+[ \t]+Task[ \t]+/, "", id)
     if (match(id, /^[A-Za-z0-9]+(\.[A-Za-z0-9]+)*/) && substr(id, 1, RLENGTH) ~ /[0-9]/) {
@@ -232,25 +228,33 @@ TASK_BRIEF_PLAN="$plan" awk -v n="$n" '
   NR == FNR {
     sub(/\r$/, "")
     fence_step($0, f1, FNR)
-    if (!f1["in"] && $0 ~ /^#+[ \t]/ && !heads++ && $0 ~ /^#[ \t]/ && task_heading_id($0) != "") {
+    h1 = norm($0, FNR)
+    first1 = (!f1["in"] && h1 ~ /^#+[ \t]/ && !heads++)
+    if (first1 && h1 ~ /^#[ \t]/ && task_heading_id(h1, 1) != "") {
       stderr("task-brief: the plan'\''s first heading \"" $0 "\" is level 1 and reads like a task, so it cannot be told from the plan title. Give the plan a title line above it (or end the title in \"Implementation Plan\") and rerun.")
       refused = 1
       close("cat >&2")
       exit 5
     }
-    if (!f1["in"] && task_heading_id($0) != "") {
+    if (check && heads) exit
+    if (!f1["in"] && task_heading_id($0, first1) != "") {
       last_task_line = FNR
     }
     next
   }
+
+  # check mode (-v check=1): only the first-heading refusal, no output.
+  check { exit }
 
   # Pass 2: buffer preamble, extract requested task, bound final task.
   {
     sub(/\r$/, "")
     fence_step($0, f2, FNR)
 
+    h2 = norm($0, FNR)
+    first2 = (!f2["in"] && h2 ~ /^#+[ \t]/ && !heads2++)
     if (!f2["in"]) {
-      tid = task_heading_id($0)
+      tid = task_heading_id($0, first2)
       if (tid != "") {
         seen_task = 1
         tasks++
@@ -321,6 +325,7 @@ TASK_BRIEF_PLAN="$plan" awk -v n="$n" '
 
   END {
     if (refused) exit 5
+    if (check) exit 0
     where = "the code fence opened at line " f2["line"] " of " ENVIRON["TASK_BRIEF_PLAN"] " never closes"
     if (f2["in"] && f2["hidden"] && (intask || stopped_at_footer || !found)) {
       stderr("task-brief: " where ", so no Task heading after it can be seen; close that fence in the plan and rerun")
@@ -338,7 +343,26 @@ TASK_BRIEF_PLAN="$plan" awk -v n="$n" '
       for (i = 1; i <= shaped; i++) stderr("  " shaped_heading[i])
     }
   }
-' "$plan" "$plan" > "$tmpout" || rc=$?
+'
+
+# Refuse before anything is claimed or staged: no workspace, no temp file.
+rc=0
+TASK_BRIEF_PLAN="$plan" awk -v n="$n" -v check=1 "$prog" "$plan" "$plan" >/dev/null || rc=$?
+[ "$rc" -eq 0 ] || exit "$rc"
+
+if [ $# -eq 3 ]; then
+  out=$3
+else
+  # Invoke via bash rather than direct exec: some extractors (Python zipfile)
+  # strip Unix exec bits when unpacking marketplace packages (#2040).
+  dir=$("${BASH:-bash}" "$here/sdd-workspace" "$plan")
+  out="$dir/task-${n}-brief.md"
+fi
+
+stage_tmpout "$out"
+
+rc=0
+TASK_BRIEF_PLAN="$plan" awk -v n="$n" "$prog" "$plan" "$plan" > "$tmpout" || rc=$?
 
 if [ "$rc" -ne 0 ]; then
   rm -f -- "$tmpout"
