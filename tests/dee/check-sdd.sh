@@ -92,6 +92,14 @@ if [ -x "$D/scripts/sdd-workspace" ]; then
   printf '# Task 1: one\n\ndo it\n\n# Task 2: two\n\nthen this\n' > "$G/docs/e.md"
   (cd "$G" && "$D/scripts/task-brief" docs/e.md 1 "$G/e.out" >/dev/null 2>&1) || true
   grep -q '^do it' "$G/e.out" && ! grep -q 'then this' "$G/e.out" && ok "level-1 tasks are still tasks" || bad "level-1 Task 1 was taken for the title"
+  # A first heading that owns a sub-task (Task 1 -> Task 1a) is that task, not a title (review round 2).
+  printf '# Task 1: migrate\n\nmigrate it\n\n## Task 1a: verify\n\nverify it\n' > "$G/docs/f.md"
+  (cd "$G" && "$D/scripts/task-brief" docs/f.md 1 "$G/f.out" >/dev/null 2>&1) || true
+  grep -q '^migrate it' "$G/f.out" 2>/dev/null && grep -q '^verify it' "$G/f.out" && ok "Task 1 with a Task 1a sub-task is still Task 1" || bad "Task 1 with a Task 1a sub-task was taken for the title"
+  # A task-shaped title over level-1 tasks cannot be told from a first task: refuse (exit 5), never a brief without the header.
+  { echo '# Task 2FA rollout'; sed -n '2,8p' "$G/docs/b.md"; cat "$G/docs/e.md"; } > "$G/docs/g.md"; rc=0
+  err=$(cd "$G" && "$D/scripts/task-brief" docs/g.md 1 "$G/g.out" 2>&1 >/dev/null) || rc=$?
+  [ "$rc" -eq 5 ] && [ ! -e "$G/g.out" ] && grep -qF '"# Task 2FA rollout"' <<<"$err" && ok "task-shaped title over level-1 tasks is refused" || bad "task-shaped title over level-1 tasks: exit $rc, header silently dropped"
   rm -rf "$G"
 fi
 U="$(cd "$(dirname "$0")/../../skills/using-git-worktrees" && pwd)/SKILL.md"

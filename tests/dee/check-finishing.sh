@@ -49,6 +49,11 @@ mkdir -p "$W/.superpowers/sdd/open-plan" "$W/.superpowers/sdd/.last-retry" "$W/.
 # The exemptions are by place and type: a plan named .last-port.md works in sdd/.last-port, and that is listed (Step 2 and Step 6 forms).
 mkdir -p "$W/.superpowers/sdd/.last-port" "$W/.superpowers/brainstorm/_archive"; echo ledger > "$W/.superpowers/sdd/.last-port/progress.md"
 [ "$(cd "$W" && bash -c "$cmd" | grep -cxF -e .superpowers/sdd/.last-port -e .superpowers/brainstorm/_archive)" -eq 2 ] || { echo "active .last-port workspace not listed (Step 2)"; fail=1; }
+# A file directly in _archive is an unfinished workspace a plan named _archive.md got before 7.1.0: listed (review round 2).
+A="$W/.superpowers/sdd/_archive"; echo _archive.md > "$A/plan-path"; echo '# ledger' > "$A/progress.md"
+[ "$(cd "$W" && bash -c "$cmd" | grep -cxF -e .superpowers/sdd/_archive/plan-path -e .superpowers/sdd/_archive/progress.md)" -eq 2 ] || { echo "unfinished workspace in _archive not listed (Step 2)"; fail=1; }
+[ "$(WORKTREE_PATH="$W" bash -c "$(grep -m1 -o '`find "\$WORKTREE_PATH/[^`]*`' "$F" | tr -d '`')" | grep -c '/sdd/_archive/p')" -eq 2 ] || { echo "unfinished workspace in _archive not listed (Step 6)"; fail=1; }
+rm -f "$A/plan-path" "$A/progress.md"
 cmd6=$(grep -m1 -o '`find "\$WORKTREE_PATH/[^`]*`' "$F" | tr -d '`' || true)
 [ -n "$cmd6" ] && [ "$(WORKTREE_PATH="$W" bash -c "$cmd6" | wc -l)" -eq 6 ] || { echo "active .last-port workspace not listed (Step 6)"; fail=1; }
 rm -rf "$W"

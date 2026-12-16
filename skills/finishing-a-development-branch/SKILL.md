@@ -66,14 +66,15 @@ deletes them without refusing. From the top of the worktree, check for
 anything surviving there too:
 
 ```bash
-find .superpowers/sdd .superpowers/brainstorm -mindepth 1 -maxdepth 1 ! \( -type d -path '*.superpowers/sdd/_archive' \) ! \( -type f \( -name .gitignore -o -path '*.superpowers/brainstorm/.last-token' -o -path '*.superpowers/brainstorm/.last-port' \) \) 2>/dev/null || true
+find .superpowers/sdd .superpowers/brainstorm -mindepth 1 -maxdepth 1 ! \( -type d -path '*.superpowers/sdd/_archive' \) ! \( -type f \( -name .gitignore -o -path '*.superpowers/brainstorm/.last-token' -o -path '*.superpowers/brainstorm/.last-port' \) \) 2>/dev/null || true; find .superpowers/sdd/_archive -mindepth 1 -maxdepth 1 ! -type d 2>/dev/null || true
 ```
 
 Each printed path (an unfinished or sibling plan workspace, an old
 unscoped ledger, or a persisted `--project-dir` brainstorm session) counts alongside the
 `git status` listing above and stops cleanup until your human partner
 decides (see Step 6). `_archive` holds only finished plans' workspaces: it
-does not stop cleanup, and goes with the worktree.
+does not stop cleanup, and goes with the worktree. A file directly in it
+is an unfinished workspace from before 7.1.0, and is listed.
 
 This determines which menu to show and how cleanup works:
 
@@ -243,7 +244,7 @@ created this worktree — we own cleanup:
 
 Run the block below only when both Step 2 checks, re-run against
 `"$WORKTREE_PATH"` (`git -C "$WORKTREE_PATH" status --porcelain -uall` and
-`find "$WORKTREE_PATH/.superpowers/sdd" "$WORKTREE_PATH/.superpowers/brainstorm" -mindepth 1 -maxdepth 1 ! \( -type d -path '*.superpowers/sdd/_archive' \) ! \( -type f \( -name .gitignore -o -path '*.superpowers/brainstorm/.last-token' -o -path '*.superpowers/brainstorm/.last-port' \) \) 2>/dev/null || true`),
+`find "$WORKTREE_PATH/.superpowers/sdd" "$WORKTREE_PATH/.superpowers/brainstorm" -mindepth 1 -maxdepth 1 ! \( -type d -path '*.superpowers/sdd/_archive' \) ! \( -type f \( -name .gitignore -o -path '*.superpowers/brainstorm/.last-token' -o -path '*.superpowers/brainstorm/.last-port' \) \) 2>/dev/null || true; find "$WORKTREE_PATH/.superpowers/sdd/_archive" -mindepth 1 -maxdepth 1 ! -type d 2>/dev/null || true`),
 print nothing (`git worktree remove` deletes `.superpowers/` without
 refusing):
 
