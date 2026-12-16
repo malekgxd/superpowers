@@ -104,10 +104,11 @@ order:
      I'll run with it." A yes approves that design, defaults included. An answer alone is not a yes: fold it in and present the
      design again.
    - Spike: "Or if you'd rather I just dive in, say so."
-   - On spike and bounded, if they tell you to skip the questions or just
+   - On spike and bounded, if they tell you to just
      build it, this skill is done: state any significant how-it-gets-made choice
      (platform, language, medium) in one plain line, then do what they
      asked through the normal workflow.
+     "Skip the questions" alone skips only the questions: show the short design or probe and stop for their yes.
    - Architectural: "Or if you'd rather skip the questions, I'll draft
      the intent from what you've said." On the
      architectural path the opt-out skips the questions, not the gates:
@@ -136,7 +137,7 @@ at the earliest incomplete stage; do not turn one approval into permission
 to skip the rest of the selected path. Read-only project exploration is
 allowed while those prerequisites remain incomplete.
 
-Two exceptions. If they opted out of the questions on the spike or
+Two exceptions. If they said to just build it on the spike or
 bounded path, the skill is done and the gate goes with it; on the
 architectural path every gate above still holds. A spike they said yes
 to may be built; it stays labeled throwaway, and keeping what it produced

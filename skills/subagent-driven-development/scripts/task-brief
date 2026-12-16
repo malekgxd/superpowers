@@ -234,6 +234,14 @@ TASK_BRIEF_PLAN="$plan" awk -v n="$n" '
     if (!f1["in"] && task_heading_id($0) != "") {
       last_task_line = FNR
     }
+    # The opening title is the first heading, when it is level 1 and every Task heading after it is deeper:
+    # it is never a task, whatever it says ("# Task 2FA rollout"). Level-1 tasks mean there is no such title.
+    if (!f1["in"] && $0 ~ /^#+[ \t]/) {
+      t = (task_heading_id($0) != "")
+      if (!heads++ && t && $0 ~ /^#[ \t]/) title_line = FNR
+      else if (t && $0 ~ /^#[ \t]/) h1_tasks++
+      else if (t) deep_tasks++
+    }
     next
   }
 
@@ -243,7 +251,7 @@ TASK_BRIEF_PLAN="$plan" awk -v n="$n" '
     fence_step($0, f2, FNR)
 
     if (!f2["in"]) {
-      tid = task_heading_id($0)
+      tid = (FNR == title_line && deep_tasks && !h1_tasks) ? "" : task_heading_id($0)
       if (tid != "") {
         seen_task = 1
         tasks++

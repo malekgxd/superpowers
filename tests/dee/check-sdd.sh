@@ -82,6 +82,16 @@ if [ -x "$D/scripts/sdd-workspace" ]; then
   (cd "$G" && "$D/scripts/task-brief" docs/b.md 1 "$G/b.out" >/dev/null 2>&1); grep -q 'keep UTF-8' "$G/b.out" && ! grep -q '^intro' "$G/b.out" && ok "header survives a grouping-word title" || bad "task brief lost the plan header"
   sed 's/^# Batch Export/# Task 2FA rollout/' "$G/docs/b.md" > "$G/docs/c.md"
   (cd "$G" && "$D/scripts/task-brief" docs/c.md 1 "$G/c.out" >/dev/null 2>&1); grep -q 'keep UTF-8' "$G/c.out" && ok "header survives a task-shaped title" || bad "task brief lost the header under a task-shaped title"
+  # The opening title is found by its place, not its wording: no "Implementation Plan", or a closing #.
+  for t in '# Task 2FA rollout' '# Task 2FA rollout Implementation Plan #'; do
+    { echo "$t"; sed 1d "$G/docs/b.md"; } > "$G/docs/d.md"; rm -f "$G/d.out"
+    (cd "$G" && "$D/scripts/task-brief" docs/d.md 1 "$G/d.out" >/dev/null 2>&1) || true
+    grep -q 'keep UTF-8' "$G/d.out" && grep -qF '**Goal:** export' "$G/d.out" && grep -q '^do it' "$G/d.out" && ok "header survives the title '$t'" || bad "task brief lost the header under the title '$t'"
+  done
+  # Plans whose tasks are level-1 headings have no title to protect: Task 1 is still Task 1.
+  printf '# Task 1: one\n\ndo it\n\n# Task 2: two\n\nthen this\n' > "$G/docs/e.md"
+  (cd "$G" && "$D/scripts/task-brief" docs/e.md 1 "$G/e.out" >/dev/null 2>&1) || true
+  grep -q '^do it' "$G/e.out" && ! grep -q 'then this' "$G/e.out" && ok "level-1 tasks are still tasks" || bad "level-1 Task 1 was taken for the title"
   rm -rf "$G"
 fi
 U="$(cd "$(dirname "$0")/../../skills/using-git-worktrees" && pwd)/SKILL.md"

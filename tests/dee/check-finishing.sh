@@ -36,8 +36,8 @@ PINS=('Ask for the base only when it is unknown'
   # Upstream 7.1.0's cleanup checks, with the fork's finished-plan archive exempt (Dee, 2026-12-16).
   '## Never-committed files are not yours to delete'
   '`_archive` holds only finished plans'"'"' workspaces: it'
-  'find .superpowers/sdd .superpowers/brainstorm -mindepth 1 -maxdepth 1 ! -name _archive ! -name .gitignore ! -name .last-token ! -name .last-port'
-  'find "$WORKTREE_PATH/.superpowers/sdd" "$WORKTREE_PATH/.superpowers/brainstorm" -mindepth 1 -maxdepth 1 ! -name _archive ! -name .gitignore ! -name .last-token ! -name .last-port')
+  'find .superpowers/sdd .superpowers/brainstorm -mindepth 1 -maxdepth 1 ! \( -type d -path '"'"'*.superpowers/sdd/_archive'"'"' \) ! \( -type f \( -name .gitignore -o -path '"'"'*.superpowers/brainstorm/.last-token'"'"' -o -path '"'"'*.superpowers/brainstorm/.last-port'"'"' \) \)'
+  'find "$WORKTREE_PATH/.superpowers/sdd" "$WORKTREE_PATH/.superpowers/brainstorm" -mindepth 1 -maxdepth 1 ! \( -type d -path '"'"'*.superpowers/sdd/_archive'"'"' \) ! \( -type f \( -name .gitignore -o -path '"'"'*.superpowers/brainstorm/.last-token'"'"' -o -path '"'"'*.superpowers/brainstorm/.last-port'"'"' \) \)')
 for s in "${PINS[@]}"; do need "$s"; done
 # Run the skill's own find line: a finished plan does not stop cleanup, an unfinished plan or a saved brainstorm does.
 W=$(mktemp -d); cmd=$(grep -m1 '^find .superpowers/sdd' "$F" || true)
@@ -46,6 +46,11 @@ mkdir -p "$W/.superpowers/brainstorm"; touch "$W/.superpowers/brainstorm/.last-t
 [ -n "$cmd" ] && [ -z "$(cd "$W" && bash -c "$cmd")" ] || { echo "finished plan stops cleanup"; fail=1; }
 mkdir -p "$W/.superpowers/sdd/open-plan" "$W/.superpowers/sdd/.last-retry" "$W/.superpowers/brainstorm/1-2"; echo '# old ledger' > "$W/.superpowers/sdd/progress.md"
 [ "$(cd "$W" && bash -c "$cmd" | wc -l)" -eq 4 ] || { echo "unfinished plan, old ledger or brainstorm not listed"; fail=1; }
+# The exemptions are by place and type: a plan named .last-port.md works in sdd/.last-port, and that is listed (Step 2 and Step 6 forms).
+mkdir -p "$W/.superpowers/sdd/.last-port" "$W/.superpowers/brainstorm/_archive"; echo ledger > "$W/.superpowers/sdd/.last-port/progress.md"
+[ "$(cd "$W" && bash -c "$cmd" | grep -cxF -e .superpowers/sdd/.last-port -e .superpowers/brainstorm/_archive)" -eq 2 ] || { echo "active .last-port workspace not listed (Step 2)"; fail=1; }
+cmd6=$(grep -m1 -o '`find "\$WORKTREE_PATH/[^`]*`' "$F" | tr -d '`' || true)
+[ -n "$cmd6" ] && [ "$(WORKTREE_PATH="$W" bash -c "$cmd6" | wc -l)" -eq 6 ] || { echo "active .last-port workspace not listed (Step 6)"; fail=1; }
 rm -rf "$W"
 # The removed automatic-push design must stay gone.
 for s in 'merge and push' 'PUSH_ALL' 'core.hooksPath' 'push only this branch' 'REVIEWED_OID' 'INTEGRATION' 'ff-only' 'EXTRAS'; do gone "$s"; done

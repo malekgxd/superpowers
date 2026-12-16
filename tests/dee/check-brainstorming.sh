@@ -44,6 +44,8 @@ NEW_PINS=('- Architectural: the human partner accepts and commits the intent, th
   '- **A new standalone script or one-off tool that fits in one file**' 'it does when run touches anything that already exists.'
   'tool that does touch existing files, data or services is never quick' 'Word the question so a bare yes'
   "In the repo or the environment, look freely; for their own files and data outside the project, or the web, offer to look, say what you'd look for, and wait for their yes."
+  # Review fix (2026-12-16): skipping the questions keeps the approval stop; only "just build it" ends the skill.
+  '"Skip the questions" alone skips only the questions: show the short design or probe and stop for their yes.'
   'This covers clarifying questions and routine process choices only: approval stops, intent acceptance, and the offer before recon outside the project are never yours to skip or decide.')
 for s in "${NEW_PINS[@]}"; do in_skill "$s"; done
 A="$D/references/architectural.md"
@@ -100,6 +102,8 @@ need 'the architectural check comes first'
 need 'On the architectural path the intent is exempt'
 need 'architectural path every gate above still holds'
 gone 'If they opted out of the questions, the skill is done'
+gone 'If they opted out of the questions on the spike'
+gone 'skip the questions or just'
 need '| "They said skip the questions, so the intent can go too" |'
 need '- Quick: none; the request is the full description.'
 need 'One question per message holds on spike and bounded, and on architectural until the intent is committed.'
@@ -118,12 +122,13 @@ if [ -z "${BRAINSTORM_CHECK_MUTANT:-}" ]; then
   mut references/architectural.md 's/"Spec self-review\\n\(fix inline\)" -> "Builder check\\n\(bring .theirs. pile\)"/"Spec self-review\\n(fix inline)" -> "User reviews spec?"/' 'self-review -> review bypass restored'
   mut SKILL.md 's/^## Play It Back$/## Play it back/m' 'heading renamed'
   mut SKILL.md 's/ the architectural check comes first//' 'quick precedence dropped'
-  mut SKILL.md 's/If they opted out of the questions on the spike or\nbounded path, the skill is done and the gate goes with it; on the\narchitectural path every gate above still holds\./If they opted out of the questions, the skill is done and the gate goes with it./' 'upstream opt-out restored in HARD-GATE'
+  mut SKILL.md 's/If they said to just build it on the spike or\nbounded path, the skill is done and the gate goes with it; on the\narchitectural path every gate above still holds\./If they opted out of the questions, the skill is done and the gate goes with it./' 'upstream opt-out restored in HARD-GATE'
   mut SKILL.md 's/^9\. \*\*Challenge the spec\*\*.*\n//m' 'challenge step dropped from SKILL.md checklist'
   for s in "${NEW_PINS[@]}"; do export PIN="$s"; mut SKILL.md 's/\Q$ENV{PIN}\E/X/' "pin dropped: $s"; done
   for s in "${ARCH_PINS[@]}"; do export PIN="$s"; mut references/architectural.md 's/\Q$ENV{PIN}\E/X/' "pin dropped: $s"; done
   mut SKILL.md 's/\(references\/conversation\.md\)/(references\/talk.md)/g' 'every conversation pointer broken'
   mut SKILL.md 's/before steps 4, 6, 8 and 9/before step 4/' 'architectural reload schedule cut'
+  mut SKILL.md 's/if they tell you to just\n/if they tell you to skip the questions or just\n/' 'skip-the-questions back on the just-build path'
   mut SKILL.md 's/ and leave the offer out//' 'asked-for brainstorming still offers to skip'
   mut references/architectural.md 's/\(\.\.\/builder-check-prompt\.md\)/(builder-check-prompt.md)/' 'builder prompt path broken'
   mut SKILL.md 's/\| Bounded \| a short design, in chat \| build it through the normal workflow, no plan document \|/| Bounded | a short design doc | superpowers:writing-plans |/' 'bounded row turned into doc + plan'

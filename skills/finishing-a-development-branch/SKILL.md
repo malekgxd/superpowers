@@ -66,7 +66,7 @@ deletes them without refusing. From the top of the worktree, check for
 anything surviving there too:
 
 ```bash
-find .superpowers/sdd .superpowers/brainstorm -mindepth 1 -maxdepth 1 ! -name _archive ! -name .gitignore ! -name .last-token ! -name .last-port 2>/dev/null || true
+find .superpowers/sdd .superpowers/brainstorm -mindepth 1 -maxdepth 1 ! \( -type d -path '*.superpowers/sdd/_archive' \) ! \( -type f \( -name .gitignore -o -path '*.superpowers/brainstorm/.last-token' -o -path '*.superpowers/brainstorm/.last-port' \) \) 2>/dev/null || true
 ```
 
 Each printed path (an unfinished or sibling plan workspace, an old
@@ -243,7 +243,7 @@ created this worktree — we own cleanup:
 
 Run the block below only when both Step 2 checks, re-run against
 `"$WORKTREE_PATH"` (`git -C "$WORKTREE_PATH" status --porcelain -uall` and
-`find "$WORKTREE_PATH/.superpowers/sdd" "$WORKTREE_PATH/.superpowers/brainstorm" -mindepth 1 -maxdepth 1 ! -name _archive ! -name .gitignore ! -name .last-token ! -name .last-port 2>/dev/null || true`),
+`find "$WORKTREE_PATH/.superpowers/sdd" "$WORKTREE_PATH/.superpowers/brainstorm" -mindepth 1 -maxdepth 1 ! \( -type d -path '*.superpowers/sdd/_archive' \) ! \( -type f \( -name .gitignore -o -path '*.superpowers/brainstorm/.last-token' -o -path '*.superpowers/brainstorm/.last-port' \) \) 2>/dev/null || true`),
 print nothing (`git worktree remove` deletes `.superpowers/` without
 refusing):
 
