@@ -223,6 +223,7 @@ Next failing test for next feature.
 | **Clear** | Name describes behavior | `test('test1')` |
 | **Shows intent** | Demonstrates desired API | Obscures what code should do |
 | **Tautological** | Expected value comes from an independent source: a known-good literal, a worked example, the spec | `expect(add(a, b)).toBe(a + b)` — the assertion recomputes the answer the way the code does, so it passes by construction and can never disagree with the code |
+| **Mock drift** | A boundary mock behaves as the real dependency does, taken from an independent source: a recorded response, its docs or types, a contract test | The mock returns, raises or writes something the real dependency never would, so the test passes against behavior that doesn't exist |
 
 When writing or changing any test, read [writing-good-tests.md](writing-good-tests.md) for the rules that keep tests honest:
 - Name the production change that would make the test fail — before writing it

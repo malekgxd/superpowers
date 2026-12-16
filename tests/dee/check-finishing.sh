@@ -32,8 +32,21 @@ PINS=('Ask for the base only when it is unknown'
   'never with force'
   'rejected push is reported, not retried'
   'A deploy, OTA publish or release that usually follows still asks separately.'
-  'Report which line was applied and what ran.')
+  'Report which line was applied and what ran.'
+  # Upstream 7.1.0's cleanup checks, with the fork's finished-plan archive exempt (Dee, 2026-12-16).
+  '## Never-committed files are not yours to delete'
+  '`_archive` holds only finished plans'"'"' workspaces: it'
+  'find .superpowers/sdd .superpowers/brainstorm -mindepth 1 -maxdepth 1 ! -name _archive ! -name .gitignore ! -name .last-token ! -name .last-port'
+  'find "$WORKTREE_PATH/.superpowers/sdd" "$WORKTREE_PATH/.superpowers/brainstorm" -mindepth 1 -maxdepth 1 ! -name _archive ! -name .gitignore ! -name .last-token ! -name .last-port')
 for s in "${PINS[@]}"; do need "$s"; done
+# Run the skill's own find line: a finished plan does not stop cleanup, an unfinished plan or a saved brainstorm does.
+W=$(mktemp -d); cmd=$(grep -m1 '^find .superpowers/sdd' "$F" || true)
+mkdir -p "$W/.superpowers/sdd/_archive/done-20261216-0000"; echo '*' > "$W/.superpowers/sdd/.gitignore"
+mkdir -p "$W/.superpowers/brainstorm"; touch "$W/.superpowers/brainstorm/.last-token" "$W/.superpowers/brainstorm/.last-port"
+[ -n "$cmd" ] && [ -z "$(cd "$W" && bash -c "$cmd")" ] || { echo "finished plan stops cleanup"; fail=1; }
+mkdir -p "$W/.superpowers/sdd/open-plan" "$W/.superpowers/sdd/.last-retry" "$W/.superpowers/brainstorm/1-2"; echo '# old ledger' > "$W/.superpowers/sdd/progress.md"
+[ "$(cd "$W" && bash -c "$cmd" | wc -l)" -eq 4 ] || { echo "unfinished plan, old ledger or brainstorm not listed"; fail=1; }
+rm -rf "$W"
 # The removed automatic-push design must stay gone.
 for s in 'merge and push' 'PUSH_ALL' 'core.hooksPath' 'push only this branch' 'REVIEWED_OID' 'INTEGRATION' 'ff-only' 'EXTRAS'; do gone "$s"; done
 if [ -z "${FINISH_MUTANT:-}" ]; then

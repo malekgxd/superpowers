@@ -30,14 +30,19 @@ NEW_PINS=('- Architectural: the human partner accepts and commits the intent, th
   # Upstream 7.0.2 port: three first-message cases on spike and bounded, case 3 on bounded, ask only what changes the build.
   'On the spike and bounded paths:' 'with nothing to pick from' 'ask about the one that would change it most'
   'If nothing like that is open, end with the short design' 'a choice among ways to build it is not asked'
-  "When nothing was open from the start, that is the first message's short design, approved once."
-  '3. **Present short design in chat** — one message (when nothing was open from the start, your first message)'
+  "When nothing was open from the start, or you showed it with your first question, that is the first message's short design, approved once."
+  '3. **Present short design in chat** — one message (when nothing was open from the start, your first message; or shown with your first question)'
   'Process steps are always your calls' 'looking further within the project' 'Look things up; offer recon'
   'pick a sensible place and say where'
   'On the bounded path the short in-chat design is the playback' 'Every path except Quick ends with your human partner approving'
   # Fix round 1: the question filter, case 1's ask-why condition, recon consent, and approvals are not filtered questions.
   'Ask a question only when the answer would change what gets built and neither the request nor the project answers it.'
-  "If they haven't told you why they want it, even if you can guess, ask about that:"
+  # Upstream 7.1.0 port (Dee's rulings 1-3, 2026-12-16): state a plain why, question plus design on bounded, one-file tools are quick.
+  'plain, say what you take it to be for in a line that starts "I think", as your reading'
+  "If you can't tell from either, ask about that:"
+  '- Bounded, with a question open: after the question, end with the' 'An answer alone is not a yes: fold it in and present the'
+  '- **A new standalone script or one-off tool that fits in one file**' 'it does when run touches anything that already exists.'
+  'tool that does touch existing files, data or services is never quick' 'Word the question so a bare yes'
   "In the repo or the environment, look freely; for their own files and data outside the project, or the web, offer to look, say what you'd look for, and wait for their yes."
   'This covers clarifying questions and routine process choices only: approval stops, intent acceptance, and the offer before recon outside the project are never yours to skip or decide.')
 for s in "${NEW_PINS[@]}"; do in_skill "$s"; done
@@ -59,7 +64,7 @@ need '"Builder check\n(bring '"'"'theirs'"'"' pile)" -> "Challenge the spec"'
 gone 'Short or full, the design doc'; gone '| Size | The design doc |'
 in_skill 'no plan document |'; in_skill 'leave the offer out'
 # Upstream 7.0.2 port: bounded writes no plan; the design goes in a sensible place; the every-message one-question rule is gone.
-gone 'go on to the plan'; gone 'ask where it goes'; gone 'Each such message ends with one question'
+gone 'go on to the plan'; gone 'even if you can guess'; gone 'write the short design'; need 'showing it is the design'; need 'Commit the design document by path'; gone 'ask where it goes'; gone 'Each such message ends with one question'
 # Every markdown link inside references/ resolves.
 for rf in "$D"/references/*.md; do for l in $(grep -oE '\]\([^)#: ]+\.md\)' "$rf" | sed 's/^](//; s/)$//' | sort -u); do [ -f "$(dirname "$rf")/$l" ] || { echo "$(basename "$rf") points at missing $l"; fail=1; }; done; done
 for l in $(grep -oE '\(references/[a-z-]+\.md\)' "$F" | tr -d '()' | sort -u); do [ -f "$D/$l" ] || { echo "SKILL.md points at missing $l"; fail=1; }; done

@@ -68,7 +68,29 @@ if [ -x "$D/scripts/sdd-archive" ]; then
   [ -n "$db" ] && [ -f "$db/progress.md" ] && grep -q 'docs/beta/plan.md' "$db/progress.md" && [ ! -e "$wb" ] && ok "archiving beta moves beta's ledger" || bad "archiving beta did not move its ledger (dest=$db)"
 fi
 
+# A plan file deleted mid-run still resolves to its own workspace (upstream #2630), beside the archive rule above.
+if [ -x "$D/scripts/sdd-workspace" ]; then
+  G=$(mktemp -d); (cd "$G" && git init -q && mkdir -p docs && echo "# p" > docs/gone.md)
+  g1=$(cd "$G" && "$D/scripts/sdd-workspace" docs/gone.md); rm "$G/docs/gone.md"
+  g2=$(cd "$G" && "$D/scripts/sdd-workspace" docs/gone.md 2>/dev/null || true)
+  [ -n "$g1" ] && [ "$g1" = "$g2" ] && ok "deleted plan keeps its workspace" || bad "deleted plan resolved to '$g2' (owned: $g1)"
+  # _archive is reserved: cleanup skips that name, so no plan may work there.
+  echo "# p" > "$G/docs/_archive.md"
+  (cd "$G" && "$D/scripts/sdd-workspace" docs/_archive.md >/dev/null 2>&1) && bad "a plan may claim _archive" || ok "_archive is refused as a plan workspace"
+  # A plan title that starts with a grouping word is still the title: the header reaches the brief.
+  printf '# Batch Export Implementation Plan\n\n**Goal:** export\n\n## Global Constraints\n\n- keep UTF-8\n\n## Phase 1\n\nintro\n\n### Task 1: one\n\ndo it\n' > "$G/docs/b.md"
+  (cd "$G" && "$D/scripts/task-brief" docs/b.md 1 "$G/b.out" >/dev/null 2>&1); grep -q 'keep UTF-8' "$G/b.out" && ! grep -q '^intro' "$G/b.out" && ok "header survives a grouping-word title" || bad "task brief lost the plan header"
+  sed 's/^# Batch Export/# Task 2FA rollout/' "$G/docs/b.md" > "$G/docs/c.md"
+  (cd "$G" && "$D/scripts/task-brief" docs/c.md 1 "$G/c.out" >/dev/null 2>&1); grep -q 'keep UTF-8' "$G/c.out" && ok "header survives a task-shaped title" || bad "task brief lost the header under a task-shaped title"
+  rm -rf "$G"
+fi
+U="$(cd "$(dirname "$0")/../../skills/using-git-worktrees" && pwd)/SKILL.md"
+grep -qF -- '--git-common-dir)/info/exclude' "$U" && ! grep -qF -- 'commit the change, then proceed' "$U" && ok "worktree fallback commits nothing on the starting branch" || bad "worktree fallback still commits .gitignore"
+
 E="$(cd "$(dirname "$0")/../../skills/executing-plans" && pwd)/SKILL.md"
+ER="$(dirname "$E")/references/final-review.md"
+grep -qF -- '(references/final-review.md)' "$E" && [ -f "$ER" ] && grep -qF -- 'Declined to judge' "$ER" && grep -qF -- 'Sort the findings before you act on any of them.' "$ER" && ok "executing-plans reads its final-review reference" || bad "executing-plans lost its final-review reference"
+grep -qF -- '**Never on main:**' "$E" && grep -qF -- '(references/branch-guard.md)' "$D/SKILL.md" && ok "both executors branch off main first" || bad "an executor lost the branch guard"
 grep -qiF -- "delete this plan's workspace" "$E" && bad "executing-plans still deletes the workspace" || ok "executing-plans archives the workspace"
 grep -qF -- 'sdd-archive PLAN_FILE' "$E" && ok "executing-plans finishes with sdd-archive" || bad "executing-plans never calls sdd-archive"
 grep -qF -- 'Declined to judge' <<<"$SK" && ok "SDD final review returns Declined-to-judge lines" || bad "SDD final review drops Declined-to-judge lines"

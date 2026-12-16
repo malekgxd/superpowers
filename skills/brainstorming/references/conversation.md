@@ -36,8 +36,10 @@ the case today; taking orders is a different site. What do you want
 someone to do when they land on it?"
 
 **Get them describing.** Until you know why they want it, ask open
-questions, with no example answers attached. Their own words carry
-intent that your options can't. Once you know why, when a decision has
+questions, with no example answers attached. (A bounded first message
+may still show, below the question, the design you'd build: SKILL.md,
+Your First Message.) Their own words carry intent that your options
+can't. Once you know why, when a decision has
 choices you can name, sketch each concretely, with what it trades off
 and which you'd pick. When they say "just guess" or "what do you think?",
 propose something concrete.
@@ -79,6 +81,22 @@ Read-only exploration is always allowed. For their own files and data
 outside the project, or the web, offer to go look: say what you'd look
 for. They decide whether you go.
 
+**Report what you found.** Be clear and concise: the most important
+findings first, and offer the rest. Give each finding as what it means
+for what they asked, and name each part the way their message does. If
+their message used the code's own terms (a file, a function, a command,
+a ticket), put where the finding comes from after it in parentheses. If
+it has none, name the part as they'd see it (the login page, the list of
+books), with no file or code names. A finding that means their request
+can't do what they want it for is your question. A limit, or a way it
+could go further, is a note: one line, and their scope stands.
+
+**Outside a software repo** (a talk, a business, a renovation), "already
+here" means existing work your human partner has shown you, and "commit"
+means saving the intent and the written design in the place you picked.
+writing-plans is for software only; otherwise the last step is handing
+over the approved design.
+
 **Plain words.** Define any term the first time you use it, put your
 recommended answer first, and name no tool or process where a plain
 description works.
@@ -117,6 +135,9 @@ enough to picture, grounding it in what the project actually does and
 saying what it trades off; say why you recommend the first. Then give
 the design for the recommended one. When there's genuinely one sensible way, say so and explain why the others
 don't fit. A reply naming another way gets the design redone for it.
+On the bounded path, when the whole change fits in a message (the actual
+lines you'd add or edit), showing it is the design: the change, a line on
+why this way, the "Calls I made" list, and the same stop for their yes.
 This is for how it gets built; for what they want, get them describing
 first.
 
@@ -157,6 +178,9 @@ the selected path; complete that path's reviews before implementation.
 |---------|---------|
 | "I'll offer a menu of what they might want" | Options steer. Ask them to describe it first. |
 | "I'll fill in sensible defaults" | Good. Say them out loud. A default they never heard is one they couldn't reject. |
+| "They may need more than they asked for" | They told you what they want. Note the limit in a line and build what they asked. |
+| "I'll ask them to pick an approach first" | The approaches go at the top of the design message: one message, one approval. |
+| "Twelve questions, one per message, is thorough" | On the architectural path that is twelve round trips with no view of dependencies. Ask the frontier in one round with recommended answers. |
 | "I should explain the process first" | Ask your question. The process shows itself. |
 
 ## Offering the Visual Companion
