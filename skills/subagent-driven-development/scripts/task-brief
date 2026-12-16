@@ -7,6 +7,7 @@
 # Default OUTFILE: <repo-root>/.superpowers/sdd/<plan-basename>/task-<N>-brief.md
 # (per plan and per worktree; concurrent runs of the SAME plan in the same
 # working tree share it). -C DIR runs as if started in DIR, as in sdd-workspace.
+# Exit 5: the plan's first heading is level 1 and reads like a task (no title line above it); nothing written.
 set -euo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -194,7 +195,7 @@ TASK_BRIEF_PLAN="$plan" awk -v n="$n" '
   function task_heading_id(line,    id) {
     if (line !~ /^#+[ \t]+Task[ \t]/) return ""
     # A plan title is never a task, also when it reads like one ("# Task 2FA rollout Implementation Plan").
-    if (line ~ /^#[ \t].*Implementation Plan[ \t]*$/) return ""
+    if (line ~ /^#[ \t].*Implementation Plan[ \t#]*$/) return ""
     id = line
     sub(/^#+[ \t]+Task[ \t]+/, "", id)
     if (match(id, /^[A-Za-z0-9]+(\.[A-Za-z0-9]+)*/) && substr(id, 1, RLENGTH) ~ /[0-9]/) {
@@ -231,17 +232,15 @@ TASK_BRIEF_PLAN="$plan" awk -v n="$n" '
   NR == FNR {
     sub(/\r$/, "")
     fence_step($0, f1, FNR)
+    if (!f1["in"] && $0 ~ /^#+[ \t]/ && !heads++ && $0 ~ /^#[ \t]/ && task_heading_id($0) != "") {
+      stderr("task-brief: the plan'\''s first heading \"" $0 "\" is level 1 and reads like a task, so it cannot be told from the plan title. Give the plan a title line above it (or end the title in \"Implementation Plan\") and rerun.")
+      refused = 1
+      close("cat >&2")
+      exit 5
+    }
     if (!f1["in"] && task_heading_id($0) != "") {
       last_task_line = FNR
     }
-    # A level-1 first heading that reads like a task ("# Task 2 Rollout") is the plan title, never a task,
-    # when the plan header (a **Goal:**, **Architecture:** or **Tech Stack:** line, or a Constraints heading) sits under it, before the next Task
-    # heading. With no header under it there is none to lose, so it is a task ("# Task 1" over "## Task 1a").
-    if (!f1["in"] && $0 ~ /^#+[ \t]/) {
-      if (!heads++) first_h1_task = ($0 ~ /^#[ \t]/ && task_heading_id($0) != "") ? FNR : 0
-      else if (task_heading_id($0) != "") first_h1_task = 0
-    }
-    if (!f1["in"] && first_h1_task && $0 ~ /^(\*\*(Goal|Architecture|Tech Stack):?\*\*|#+[ \t]+(Global[ \t]+)?Constraints)/) title_line = first_h1_task
     next
   }
 
@@ -251,7 +250,7 @@ TASK_BRIEF_PLAN="$plan" awk -v n="$n" '
     fence_step($0, f2, FNR)
 
     if (!f2["in"]) {
-      tid = (FNR == title_line) ? "" : task_heading_id($0)
+      tid = task_heading_id($0)
       if (tid != "") {
         seen_task = 1
         tasks++
@@ -321,6 +320,7 @@ TASK_BRIEF_PLAN="$plan" awk -v n="$n" '
   }
 
   END {
+    if (refused) exit 5
     where = "the code fence opened at line " f2["line"] " of " ENVIRON["TASK_BRIEF_PLAN"] " never closes"
     if (f2["in"] && f2["hidden"] && (intask || stopped_at_footer || !found)) {
       stderr("task-brief: " where ", so no Task heading after it can be seen; close that fence in the plan and rerun")

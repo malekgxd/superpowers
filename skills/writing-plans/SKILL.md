@@ -73,7 +73,7 @@ once no caller remains, in a task that depends on every migrate batch.
 
 ## Plan Document Header
 
-**Every plan MUST start with this header:**
+**Every plan MUST start with this header:** (the title never starts with "Task <id>")
 
 ```markdown
 # [Feature Name] Implementation Plan
