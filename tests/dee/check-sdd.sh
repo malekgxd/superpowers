@@ -96,10 +96,22 @@ if [ -x "$D/scripts/sdd-workspace" ]; then
   printf '# Task 1: migrate\n\nmigrate it\n\n## Task 1a: verify\n\nverify it\n' > "$G/docs/f.md"
   (cd "$G" && "$D/scripts/task-brief" docs/f.md 1 "$G/f.out" >/dev/null 2>&1) || true
   grep -q '^migrate it' "$G/f.out" 2>/dev/null && grep -q '^verify it' "$G/f.out" && ok "Task 1 with a Task 1a sub-task is still Task 1" || bad "Task 1 with a Task 1a sub-task was taken for the title"
-  # A task-shaped title over level-1 tasks cannot be told from a first task: refuse (exit 5), never a brief without the header.
+  # A task-shaped first heading with the plan header under it is the title, also over level-1 tasks (review round 3).
   { echo '# Task 2FA rollout'; sed -n '2,8p' "$G/docs/b.md"; cat "$G/docs/e.md"; } > "$G/docs/g.md"; rc=0
   err=$(cd "$G" && "$D/scripts/task-brief" docs/g.md 1 "$G/g.out" 2>&1 >/dev/null) || rc=$?
-  [ "$rc" -eq 5 ] && [ ! -e "$G/g.out" ] && grep -qF '"# Task 2FA rollout"' <<<"$err" && ok "task-shaped title over level-1 tasks is refused" || bad "task-shaped title over level-1 tasks: exit $rc, header silently dropped"
+  [ "$rc" -eq 0 ] && grep -qF '**Goal:** export' "$G/g.out" && grep -q 'keep UTF-8' "$G/g.out" && grep -q '^do it' "$G/g.out" && ! grep -q 'then this' "$G/g.out" && ok "task-shaped title over level-1 tasks keeps the header" || bad "task-shaped title over level-1 tasks: exit $rc $err"
+  # The title's ID may be a prefix of a real task's ID (Task 2 Rollout over Task 2.1): still the title.
+  printf '# Task 2 Rollout\n\n**Goal:** roll out\n\n## Global Constraints\n\n- keep UTF-8\n\n## Phase 2\n\nintro\n\n### Task 2.1: one\n\ndo it\n' > "$G/docs/h.md"
+  (cd "$G" && "$D/scripts/task-brief" docs/h.md 2.1 "$G/h.out" >/dev/null 2>&1) || true
+  grep -qF '**Goal:** roll out' "$G/h.out" 2>/dev/null && grep -q 'keep UTF-8' "$G/h.out" && grep -q '^do it' "$G/h.out" && ok "header survives a title that shares an ID prefix with a task" || bad "Task 2.1 brief lost the header under '# Task 2 Rollout'"
+  # A Goal line in a fence or under a later task is not the plan header: Task 1 stays a task.
+  printf '# Task 1: migrate\n\n```\n**Goal:** x\n```\nmigrate it\n\n## Task 1a: verify\n\n**Goal:** y\n\nverify it\n' > "$G/docs/i.md"
+  (cd "$G" && "$D/scripts/task-brief" docs/i.md 1 "$G/i.out" >/dev/null 2>&1) || true
+  grep -q '^migrate it' "$G/i.out" 2>/dev/null && grep -q '^verify it' "$G/i.out" && ok "a Goal line in a fence or a sub-task makes no title" || bad "Task 1 was taken for the title because of a Goal line that is not the header"
+  # The writing-plans header without a Goal line (Architecture only) still marks the title (review round 3).
+  printf '# Task 2FA rollout\n\n**Architecture:** tokens\n\n## Task 1: one\n\ndo it\n' > "$G/docs/i.md"
+  (cd "$G" && "$D/scripts/task-brief" docs/i.md 1 "$G/i.out" >/dev/null 2>&1) || true
+  grep -qF '**Architecture:** tokens' "$G/i.out" 2>/dev/null && grep -q '^do it' "$G/i.out" && ok "an Architecture-only header marks the title" || bad "header lost under a title with only **Architecture:**"
   rm -rf "$G"
 fi
 U="$(cd "$(dirname "$0")/../../skills/using-git-worktrees" && pwd)/SKILL.md"

@@ -135,9 +135,6 @@ fi
 # error. A stray fence that hides no Task heading (real plans end with a lone
 # ``` line) leaves the brief complete, so brief it with a warning.
 #
-# Exit 5: the first heading may be a title or a task and the plan header
-# sits under it; no brief is written.
-#
 # Two-pass scan (#2406, #2493): Pass 1 finds the last non-fenced valid Task
 # heading; Pass 2 prepends the plan header — everything above the first
 # Task heading or phase/chunk grouping heading, trimmed of trailing `---`
@@ -237,36 +234,24 @@ TASK_BRIEF_PLAN="$plan" awk -v n="$n" '
     if (!f1["in"] && task_heading_id($0) != "") {
       last_task_line = FNR
     }
-    # A level-1 first heading that reads like a task ("# Task 2FA rollout") is the plan title when every
-    # other Task heading is deeper and none is its sub-task ("# Task 1" owns "## Task 1a": a task).
-    # Before level-1 Task headings it is a task too, unless the plan header sits under it: see pass 2.
+    # A level-1 first heading that reads like a task ("# Task 2 Rollout") is the plan title, never a task,
+    # when the plan header (a **Goal:**, **Architecture:** or **Tech Stack:** line, or a Constraints heading) sits under it, before the next Task
+    # heading. With no header under it there is none to lose, so it is a task ("# Task 1" over "## Task 1a").
     if (!f1["in"] && $0 ~ /^#+[ \t]/) {
-      id = task_heading_id($0)
-      if (!heads++ && id != "" && $0 ~ /^#[ \t]/) {
-        title_line = FNR; title_id = id; title_text = $0; under_title = 1
-      } else if (id != "") {
-        under_title = 0
-        if ($0 ~ /^#[ \t]/) h1_tasks++
-        else if (title_line && index(id, title_id) == 1 && substr(id, length(title_id) + 1, 1) ~ /[A-Za-z.]/) owned++
-        else deep_tasks++
-      } else if (under_title && $0 ~ /^#+[ \t]+(Global[ \t]+)?Constraints/) header_marks++
+      if (!heads++) first_h1_task = ($0 ~ /^#[ \t]/ && task_heading_id($0) != "") ? FNR : 0
+      else if (task_heading_id($0) != "") first_h1_task = 0
     }
-    if (!f1["in"] && under_title && $0 ~ /^\*\*Goal:?\*\*/) header_marks++
+    if (!f1["in"] && first_h1_task && $0 ~ /^(\*\*(Goal|Architecture|Tech Stack):?\*\*|#+[ \t]+(Global[ \t]+)?Constraints)/) title_line = first_h1_task
     next
   }
 
   # Pass 2: buffer preamble, extract requested task, bound final task.
   {
-    if (FNR == 1 && title_line && h1_tasks && header_marks) {
-      stderr("task-brief: the first heading \"" title_text "\" reads like a task and level-1 Task headings follow it, but the plan header (a **Goal:** line or a Constraints heading) sits under it, so it is either a title or a task whose text would leave the header out of every other brief. Reword the title so it does not start with \"Task <ID>\", or move the header above the first task, and rerun")
-      close("cat >&2")
-      exit 5
-    }
     sub(/\r$/, "")
     fence_step($0, f2, FNR)
 
     if (!f2["in"]) {
-      tid = (FNR == title_line && deep_tasks && !h1_tasks && !owned) ? "" : task_heading_id($0)
+      tid = (FNR == title_line) ? "" : task_heading_id($0)
       if (tid != "") {
         seen_task = 1
         tasks++
