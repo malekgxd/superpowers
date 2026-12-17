@@ -68,7 +68,90 @@ if [ -x "$D/scripts/sdd-archive" ]; then
   [ -n "$db" ] && [ -f "$db/progress.md" ] && grep -q 'docs/beta/plan.md' "$db/progress.md" && [ ! -e "$wb" ] && ok "archiving beta moves beta's ledger" || bad "archiving beta did not move its ledger (dest=$db)"
 fi
 
+# A plan file deleted mid-run still resolves to its own workspace (upstream #2630), beside the archive rule above.
+if [ -x "$D/scripts/sdd-workspace" ]; then
+  G=$(mktemp -d); (cd "$G" && git init -q && mkdir -p docs && echo "# p" > docs/gone.md)
+  g1=$(cd "$G" && "$D/scripts/sdd-workspace" docs/gone.md); rm "$G/docs/gone.md"
+  g2=$(cd "$G" && "$D/scripts/sdd-workspace" docs/gone.md 2>/dev/null || true)
+  [ -n "$g1" ] && [ "$g1" = "$g2" ] && ok "deleted plan keeps its workspace" || bad "deleted plan resolved to '$g2' (owned: $g1)"
+  # _archive is reserved: cleanup skips that name, so no plan may work there.
+  echo "# p" > "$G/docs/_archive.md"
+  (cd "$G" && "$D/scripts/sdd-workspace" docs/_archive.md >/dev/null 2>&1) && bad "a plan may claim _archive" || ok "_archive is refused as a plan workspace"
+  # A plan title that starts with a grouping word is still the title: the header reaches the brief.
+  printf '# Batch Export Implementation Plan\n\n**Goal:** export\n\n## Global Constraints\n\n- keep UTF-8\n\n## Phase 1\n\nintro\n\n### Task 1: one\n\ndo it\n' > "$G/docs/b.md"
+  (cd "$G" && "$D/scripts/task-brief" docs/b.md 1 "$G/b.out" >/dev/null 2>&1); grep -q 'keep UTF-8' "$G/b.out" && ! grep -q '^intro' "$G/b.out" && ok "header survives a grouping-word title" || bad "task brief lost the plan header"
+  sed 's/^# Batch Export/# Task 2FA rollout/' "$G/docs/b.md" > "$G/docs/c.md"
+  (cd "$G" && "$D/scripts/task-brief" docs/c.md 1 "$G/c.out" >/dev/null 2>&1); grep -q 'keep UTF-8' "$G/c.out" && ok "header survives a task-shaped title" || bad "task brief lost the header under a task-shaped title"
+  # A title that ends in "Implementation Plan" (also with a closing #) is a title, whatever it starts with.
+  for t in '# Task 2FA rollout Implementation Plan' '# Task 2FA rollout Implementation Plan #'; do
+    { echo "$t"; sed 1d "$G/docs/b.md"; } > "$G/docs/d.md"; rm -f "$G/d.out"
+    (cd "$G" && "$D/scripts/task-brief" docs/d.md 1 "$G/d.out" >/dev/null 2>&1) || true
+    grep -q 'keep UTF-8' "$G/d.out" && grep -qF '**Goal:** export' "$G/d.out" && grep -q '^do it' "$G/d.out" && ok "header survives the title '$t'" || bad "task brief lost the header under the title '$t'"
+  done
+  # A titled plan whose tasks are ## Task N keeps its header.
+  printf '# Export Implementation Plan\n\n**Goal:** export\n\n## Global Constraints\n\n- keep UTF-8\n\n## Task 1: one\n\ndo it\n' > "$G/docs/j.md"; rm -f "$G/j.out"
+  (cd "$G" && "$D/scripts/task-brief" docs/j.md 1 "$G/j.out" >/dev/null 2>&1) || true
+  grep -q 'keep UTF-8' "$G/j.out" && grep -qF '**Goal:** export' "$G/j.out" && grep -q '^do it' "$G/j.out" && ok "header survives a titled plan with ## Task N" || bad "task brief lost the header in a titled ## Task N plan"
+  # A level-1 first heading that reads like a task cannot be told from the title: refuse (exit 5), write nothing, name the heading.
+  refused() { # name file expected-heading
+    rm -f "$G/r.out"; local rc=0 err
+    err=$(cd "$G" && "$D/scripts/task-brief" "docs/$2" 1 "$G/r.out" 2>&1 >/dev/null) || rc=$?
+    [ "$rc" -eq 5 ] && [ ! -e "$G/r.out" ] && grep -qF "$3" <<<"$err" && grep -q 'title line' <<<"$err" && ok "refused: $1" || bad "not refused (exit $rc, out exists: $([ -e "$G/r.out" ] && echo yes || echo no)): $1 -- $err"
+  }
+  { echo '# Task 2FA rollout'; sed 1d "$G/docs/b.md"; } > "$G/docs/k.md"
+  refused "task-shaped title over a Goal" k.md '# Task 2FA rollout'
+  printf '# Task 1: migrate\n\nmigrate it\n\n## Task 1a: verify\n\nverify it\n' > "$G/docs/f.md"
+  refused "Task 1 that owns a Task 1a" f.md '# Task 1: migrate'
+  printf '# Task 1: one\n\ndo it\n\n# Task 2: two\n\nthen this\n' > "$G/docs/e.md"
+  refused "level-1 tasks with no title" e.md '# Task 1: one'
+  printf '# Task 2 Rollout\n\n**Goal:** roll out\n\n## Global Constraints\n\n- keep UTF-8\n\n## Phase 2\n\nintro\n\n### Task 2.1: one\n\ndo it\n' > "$G/docs/h.md"
+  refused "title sharing an ID prefix with a task" h.md '# Task 2 Rollout'
+  printf '# Task 1\n\n**Files:** x\n\n## Constraints\n\nlocal\n\n## Task 1a: verify\n\nverify it\n' > "$G/docs/l.md"
+  refused "Task 1 with a local Constraints heading" l.md '# Task 1'
+  printf '# Task 2FA rollout\n\n  **Goal:** export\n\n## Task 1: one\n\ndo it\n' > "$G/docs/m.md"
+  refused "indented Goal under a task-shaped title" m.md '# Task 2FA rollout'
+  # The same plan with a title line above it is fine: Task 1 owns Task 1a.
+  { printf '# Migration Implementation Plan\n\n'; cat "$G/docs/f.md"; } > "$G/docs/n.md"; rm -f "$G/n.out"
+  (cd "$G" && "$D/scripts/task-brief" docs/n.md 1 "$G/n.out" >/dev/null 2>&1) || true
+  grep -q '^migrate it' "$G/n.out" 2>/dev/null && grep -q '^verify it' "$G/n.out" && ok "Task 1 with a Task 1a sub-task briefs both under a title" || bad "titled Task 1 / Task 1a plan did not brief both bodies"
+  # The "Implementation Plan" title exception is for the first heading only; a later level-1 task keeps its own brief.
+  printf '# Foo Implementation Plan\n\n**Goal:** g\n\n# Task 1: one\n\nbody one\n\n# Task 2: Archive the Implementation Plan #\n\nbody two\n\n# Task 3: three\n\nbody three\n' > "$G/docs/p.md"
+  for k in 1 2 3; do rm -f "$G/p$k.out"; (cd "$G" && "$D/scripts/task-brief" docs/p.md $k "$G/p$k.out" >/dev/null 2>&1) || true; done
+  grep -q '^body two' "$G/p2.out" && ! grep -q '^body one' "$G/p2.out" && ! grep -q '^body three' "$G/p2.out" && ! grep -q '^body two' "$G/p1.out" && grep -q '^body one' "$G/p1.out" && grep -q '^body three' "$G/p3.out" \
+    && ok "later level-1 task with an Implementation Plan # suffix keeps its own brief" || bad "later task ending in 'Implementation Plan #' left its own brief"
+  printf '# Task 2FA rollout Implementation Plan#\n\n**Goal:** export\n\n## Task 1: one\n\ndo it\n' > "$G/docs/s.md"
+  refused "closing hash glued to the text is not a title suffix" s.md '# Task 2FA rollout Implementation Plan#'
+  # A BOM at file start or up to three leading spaces still make an ATX heading, in the refusal check too.
+  printf '\xEF\xBB\xBF# Task 1: migrate\n\nmigrate it\n\n## Task 1a: verify\n\nverify it\n' > "$G/docs/o.md"
+  refused "BOM before a task-shaped first heading" o.md '# Task 1: migrate'
+  printf '   # Task 1: migrate\n\nmigrate it\n\n## Task 1a: verify\n\nverify it\n' > "$G/docs/q.md"
+  refused "indented task-shaped first heading" q.md '# Task 1: migrate'
+  { printf '\xEF\xBB\xBF# Migration Implementation Plan\n\n'; cat "$G/docs/f.md"; } > "$G/docs/t.md"; rm -f "$G/t.out"
+  (cd "$G" && "$D/scripts/task-brief" docs/t.md 1 "$G/t.out" >/dev/null 2>&1) || true
+  grep -q '^migrate it' "$G/t.out" 2>/dev/null && grep -q '^verify it' "$G/t.out" && ok "BOM title keeps Task 1 and its Task 1a" || bad "BOM-prefixed title plan lost a task body"
+  # A refusal claims nothing: no workspace, no staged output, nothing on stdout (default invocation, -C, and task-start).
+  R=$(mktemp -d); (cd "$R" && git init -q && git -c user.name=t -c user.email=t@t commit -q --allow-empty -m i && mkdir docs && cp "$G/docs/f.md" "$G/docs/q.md" docs/ && git add docs && git -c user.name=t -c user.email=t@t commit -q -m d)
+  for p in f.md q.md; do
+    for how in default dashC; do
+      rc=0; if [ $how = default ]; then so=$(cd "$R" && "$D/scripts/task-brief" docs/$p 1 2>/dev/null) || rc=$?; else so=$("$D/scripts/task-brief" -C "$R" docs/$p 1 2>/dev/null) || rc=$?; fi
+      [ "$rc" -eq 5 ] && [ -z "$so" ] && [ ! -e "$R/.superpowers" ] && [ -z "$(cd "$R" && git status --porcelain)" ] && ok "refusal ($how, $p) claims no workspace" || bad "refusal ($how, $p) exit $rc, stdout '$so', workspace: $(ls -A "$R/.superpowers" 2>&1 | head -3)"
+    done
+  done
+  TS="$D/../executing-plans/scripts/task-start"
+  if [ -x "$TS" ]; then
+    rc=0; so=$(cd "$R" && "$TS" docs/f.md 1 2>/dev/null) || rc=$?
+    [ "$rc" -eq 5 ] && [ -z "$so" ] && [ ! -e "$R/.superpowers" ] && ok "task-start refusal claims no workspace" || bad "task-start refusal exit $rc, stdout '$so', workspace: $(ls -A "$R/.superpowers" 2>&1 | head -3)"
+  fi
+  rm -rf "$R"
+  rm -rf "$G"
+fi
+U="$(cd "$(dirname "$0")/../../skills/using-git-worktrees" && pwd)/SKILL.md"
+grep -qF -- '--git-common-dir)/info/exclude' "$U" && ! grep -qF -- 'commit the change, then proceed' "$U" && ok "worktree fallback commits nothing on the starting branch" || bad "worktree fallback still commits .gitignore"
+
 E="$(cd "$(dirname "$0")/../../skills/executing-plans" && pwd)/SKILL.md"
+ER="$(dirname "$E")/references/final-review.md"
+grep -qF -- '(references/final-review.md)' "$E" && [ -f "$ER" ] && grep -qF -- 'Declined to judge' "$ER" && grep -qF -- 'Sort the findings before you act on any of them.' "$ER" && ok "executing-plans reads its final-review reference" || bad "executing-plans lost its final-review reference"
+grep -qF -- '**Never on main:**' "$E" && grep -qF -- '(references/branch-guard.md)' "$D/SKILL.md" && ok "both executors branch off main first" || bad "an executor lost the branch guard"
 grep -qiF -- "delete this plan's workspace" "$E" && bad "executing-plans still deletes the workspace" || ok "executing-plans archives the workspace"
 grep -qF -- 'sdd-archive PLAN_FILE' "$E" && ok "executing-plans finishes with sdd-archive" || bad "executing-plans never calls sdd-archive"
 grep -qF -- 'Declined to judge' <<<"$SK" && ok "SDD final review returns Declined-to-judge lines" || bad "SDD final review drops Declined-to-judge lines"

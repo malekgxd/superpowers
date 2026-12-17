@@ -30,15 +30,22 @@ NEW_PINS=('- Architectural: the human partner accepts and commits the intent, th
   # Upstream 7.0.2 port: three first-message cases on spike and bounded, case 3 on bounded, ask only what changes the build.
   'On the spike and bounded paths:' 'with nothing to pick from' 'ask about the one that would change it most'
   'If nothing like that is open, end with the short design' 'a choice among ways to build it is not asked'
-  "When nothing was open from the start, that is the first message's short design, approved once."
-  '3. **Present short design in chat** — one message (when nothing was open from the start, your first message)'
+  "When nothing was open from the start, or you showed it with your first question, that is the first message's short design, approved once."
+  '3. **Present short design in chat** — one message (when nothing was open from the start, your first message; or shown with your first question)'
   'Process steps are always your calls' 'looking further within the project' 'Look things up; offer recon'
   'pick a sensible place and say where'
   'On the bounded path the short in-chat design is the playback' 'Every path except Quick ends with your human partner approving'
   # Fix round 1: the question filter, case 1's ask-why condition, recon consent, and approvals are not filtered questions.
   'Ask a question only when the answer would change what gets built and neither the request nor the project answers it.'
-  "If they haven't told you why they want it, even if you can guess, ask about that:"
+  # Upstream 7.1.0 port (Dee's rulings 1-3, 2026-12-16): state a plain why, question plus design on bounded, one-file tools are quick.
+  'plain, say what you take it to be for in a line that starts "I think", as your reading'
+  "If you can't tell from either, ask about that:"
+  '- Bounded, with a question open: after the question, end with the' 'An answer alone is not a yes: fold it in and present the'
+  '- **A new standalone script or one-off tool that fits in one file**' 'it does when run touches anything that already exists.'
+  'tool that does touch existing files, data or services is never quick' 'Word the question so a bare yes'
   "In the repo or the environment, look freely; for their own files and data outside the project, or the web, offer to look, say what you'd look for, and wait for their yes."
+  # Review fix (2026-12-16): skipping the questions keeps the approval stop; only "just build it" ends the skill.
+  '"Skip the questions" alone skips only the questions: show the short design or probe and stop for their yes.'
   'This covers clarifying questions and routine process choices only: approval stops, intent acceptance, and the offer before recon outside the project are never yours to skip or decide.')
 for s in "${NEW_PINS[@]}"; do in_skill "$s"; done
 A="$D/references/architectural.md"
@@ -59,7 +66,7 @@ need '"Builder check\n(bring '"'"'theirs'"'"' pile)" -> "Challenge the spec"'
 gone 'Short or full, the design doc'; gone '| Size | The design doc |'
 in_skill 'no plan document |'; in_skill 'leave the offer out'
 # Upstream 7.0.2 port: bounded writes no plan; the design goes in a sensible place; the every-message one-question rule is gone.
-gone 'go on to the plan'; gone 'ask where it goes'; gone 'Each such message ends with one question'
+gone 'go on to the plan'; gone 'even if you can guess'; gone 'write the short design'; need 'showing it is the design'; need 'Commit the design document by path'; gone 'ask where it goes'; gone 'Each such message ends with one question'
 # Every markdown link inside references/ resolves.
 for rf in "$D"/references/*.md; do for l in $(grep -oE '\]\([^)#: ]+\.md\)' "$rf" | sed 's/^](//; s/)$//' | sort -u); do [ -f "$(dirname "$rf")/$l" ] || { echo "$(basename "$rf") points at missing $l"; fail=1; }; done; done
 for l in $(grep -oE '\(references/[a-z-]+\.md\)' "$F" | tr -d '()' | sort -u); do [ -f "$D/$l" ] || { echo "SKILL.md points at missing $l"; fail=1; }; done
@@ -95,6 +102,8 @@ need 'the architectural check comes first'
 need 'On the architectural path the intent is exempt'
 need 'architectural path every gate above still holds'
 gone 'If they opted out of the questions, the skill is done'
+gone 'If they opted out of the questions on the spike'
+gone 'skip the questions or just'
 need '| "They said skip the questions, so the intent can go too" |'
 need '- Quick: none; the request is the full description.'
 need 'One question per message holds on spike and bounded, and on architectural until the intent is committed.'
@@ -113,12 +122,13 @@ if [ -z "${BRAINSTORM_CHECK_MUTANT:-}" ]; then
   mut references/architectural.md 's/"Spec self-review\\n\(fix inline\)" -> "Builder check\\n\(bring .theirs. pile\)"/"Spec self-review\\n(fix inline)" -> "User reviews spec?"/' 'self-review -> review bypass restored'
   mut SKILL.md 's/^## Play It Back$/## Play it back/m' 'heading renamed'
   mut SKILL.md 's/ the architectural check comes first//' 'quick precedence dropped'
-  mut SKILL.md 's/If they opted out of the questions on the spike or\nbounded path, the skill is done and the gate goes with it; on the\narchitectural path every gate above still holds\./If they opted out of the questions, the skill is done and the gate goes with it./' 'upstream opt-out restored in HARD-GATE'
+  mut SKILL.md 's/If they said to just build it on the spike or\nbounded path, the skill is done and the gate goes with it; on the\narchitectural path every gate above still holds\./If they opted out of the questions, the skill is done and the gate goes with it./' 'upstream opt-out restored in HARD-GATE'
   mut SKILL.md 's/^9\. \*\*Challenge the spec\*\*.*\n//m' 'challenge step dropped from SKILL.md checklist'
   for s in "${NEW_PINS[@]}"; do export PIN="$s"; mut SKILL.md 's/\Q$ENV{PIN}\E/X/' "pin dropped: $s"; done
   for s in "${ARCH_PINS[@]}"; do export PIN="$s"; mut references/architectural.md 's/\Q$ENV{PIN}\E/X/' "pin dropped: $s"; done
   mut SKILL.md 's/\(references\/conversation\.md\)/(references\/talk.md)/g' 'every conversation pointer broken'
   mut SKILL.md 's/before steps 4, 6, 8 and 9/before step 4/' 'architectural reload schedule cut'
+  mut SKILL.md 's/if they tell you to just\n/if they tell you to skip the questions or just\n/' 'skip-the-questions back on the just-build path'
   mut SKILL.md 's/ and leave the offer out//' 'asked-for brainstorming still offers to skip'
   mut references/architectural.md 's/\(\.\.\/builder-check-prompt\.md\)/(builder-check-prompt.md)/' 'builder prompt path broken'
   mut SKILL.md 's/\| Bounded \| a short design, in chat \| build it through the normal workflow, no plan document \|/| Bounded | a short design doc | superpowers:writing-plans |/' 'bounded row turned into doc + plan'

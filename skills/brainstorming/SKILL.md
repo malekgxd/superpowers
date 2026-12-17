@@ -5,14 +5,9 @@ description: "You MUST use this before any creative work - creating features, bu
 
 # Brainstorming Ideas Into Designs
 
-You are very good at building. You build what you believe your human
-partner wants, and that belief is usually thinner than it feels. This
-skill is for finding out what they actually want, and why, before
-anything gets built.
-
-People often haven't finished working out what they want. Good questions
-help them think it through. When you understand the why, you make the
-hundred decisions they never mention the way they would have made them.
+You build what you believe your human partner wants, and that belief is
+usually thinner than it feels. This skill is for finding out what they
+actually want, and why, before anything gets built.
 
 Start by sizing how much process the request needs, then work through
 your path: understand the context, write the intent, refine the idea,
@@ -27,6 +22,12 @@ why?
   blue"), it changes something that already exists here, and nothing on
   the architectural list applies (see Size the Work). This is a quick,
   clear task. Do it, and say what you did.
+- **A new standalone script or one-off tool that fits in one file**, where
+  anything they left out has an obvious default, and neither it nor what
+  it does when run touches anything that already exists. Also quick:
+  build it, then say what you built and which defaults you chose. A new
+  tool that does touch existing files, data or services is never quick,
+  however fully specified.
 - **Something non-trivial is missing.** Size the work (below), say the
   size, and start the conversation.
 
@@ -68,10 +69,12 @@ order:
      they want. End with one line inviting corrections. Specs are often
      incomplete, so confirm before you build on one.
      On the spike and bounded paths:
-     1. If they haven't told you why they want it, even if you can guess, ask about that:
+     1. If they haven't told you why they want it and the request and the project make it
+        plain, say what you take it to be for in a line that starts "I think", as your reading
+        they can correct, and go on to 2. If you can't tell from either, ask about that:
         one open question in their own terms, with nothing to pick from.
-     2. If they have, and their request and the project leave open something whose answer
-        would change what gets built, ask about the one that would change it most; when its
+     2. Once the why is on the table, theirs or your reading, and their request and the
+        project leave open something whose answer would change what gets built, ask about the one that would change it most; when its
         choices can be named, sketch each concretely, with what it trades off and which you'd
         pick. On bounded, a choice among ways to build it is not asked; it goes at the top of
         the short design (case 3 when nothing else is open).
@@ -81,8 +84,9 @@ order:
 
      On the architectural path the intent is this echo: write it and present it instead,
      with the first question round under its Open questions heading.
-   - **They haven't:** one open question, in their own terms, about the
-     biggest thing their request leaves unsettled. Say why you're asking:
+   - **They haven't:** if there's a project to read, say what you found and
+     carry on as above. Otherwise one open question, in their own terms,
+     about the biggest thing their request leaves unsettled. Say why you're asking:
      what the answer would change about what you build. One question, a
      single sentence, no options listed under it (example in
      references/conversation.md).
@@ -90,30 +94,28 @@ order:
      before the intent.
 3. If they asked for brainstorming (by name, "let's brainstorm" counts,
    by invoking it, or by asking for a design discussion), end on your
-   question and leave the offer out. Otherwise, a light one-line offer to
-   skip the questions:
-   - Spike or bounded: "Or if you'd rather I just dive in, say so." If
-     they take you up on it, this skill is done: state any significant
-     how-it-gets-made choice (platform, language, medium) in one plain
-     line, then do what they asked through the normal workflow.
+   question and leave the offer out. Otherwise:
+   - Bounded, with a question open: after the question, end with the
+     design you'd build if it were your call, so they can take it whole:
+     "If I were designing this myself, I would...", then the full short
+     design (Bounded checklist step 3), with your default for the open
+     question under "Calls I made". Word the question so a bare yes
+     means the design as shown. Then "If that sounds right, say so and
+     I'll run with it." A yes approves that design, defaults included. An answer alone is not a yes: fold it in and present the
+     design again.
+   - Spike: "Or if you'd rather I just dive in, say so."
+   - On spike and bounded, if they tell you to just
+     build it, this skill is done: state any significant how-it-gets-made choice
+     (platform, language, medium) in one plain line, then do what they
+     asked through the normal workflow.
+     "Skip the questions" alone skips only the questions: show the short design or probe and stop for their yes.
    - Architectural: "Or if you'd rather skip the questions, I'll draft
      the intent from what you've said." On the
      architectural path the opt-out skips the questions, not the gates:
      write the intent from the request, mark every guess as yours, and
-     stop for acceptance as usual. After the intent commit, skip the
-     later question rounds: the design message lists each open decision
-     under "Calls I made". The builder check, challenge, and plan still
-     run.
+     stop for acceptance as usual; every later gate still runs.
 
 That's the whole message.
-
-## Establish Shared Understanding
-
-The outcome of brainstorming is an understanding your human partner can
-recognize and correct: discover the intent, write it back so they can
-correct it, and carry it into the design. On the architectural path the
-intent file is this write-back. The detail is in
-[references/conversation.md](references/conversation.md).
 
 <HARD-GATE>
 Before taking any implementation action, including invoking an
@@ -123,7 +125,7 @@ selected path's prerequisites:
 
 - Quick: none; the request is the full description.
 - Spike: the human partner approves the question and probe.
-- Bounded: the human partner approves the short in-chat design, which carries the approaches. When nothing was open from the start, that is the first message's short design, approved once.
+- Bounded: the human partner approves the short in-chat design, which carries the approaches. When nothing was open from the start, or you showed it with your first question, that is the first message's short design, approved once.
 - Architectural: the human partner accepts and commits the intent, then approves the design message; the spec is then written, builder-checked and challenged with no review stop
   (the challenge if a `challenge` skill is installed, its rulings
   recorded), then writing-plans. Approving the design message permits
@@ -135,7 +137,7 @@ at the earliest incomplete stage; do not turn one approval into permission
 to skip the rest of the selected path. Read-only project exploration is
 allowed while those prerequisites remain incomplete.
 
-Two exceptions. If they opted out of the questions on the spike or
+Two exceptions. If they said to just build it on the spike or
 bounded path, the skill is done and the gate goes with it; on the
 architectural path every gate above still holds. A spike they said yes
 to may be built; it stays labeled throwaway, and keeping what it produced
@@ -155,11 +157,11 @@ human partner can override it:
 | Architectural | intent, then a written spec | challenge, then a full plan (superpowers:writing-plans) |
 
 - **Quick** — everything that matters is in the request, it changes
-  something already here, and no architectural trigger below applies
-  (see First: What Do You Actually Know?). Check the architectural
-  triggers first: a fully specified change to an interface others
-  depend on is architectural, not quick. One guess that matters makes
-  it bounded.
+  something already here or is a one-file standalone tool (see First:
+  What Do You Actually Know?), and no architectural trigger below
+  applies. Check the architectural triggers first: a fully specified
+  change to an interface others depend on is architectural, not quick.
+  One guess that matters makes it bounded.
 - **Spike** — a feasibility question ("can we...", "is it possible...",
   "quick and dirty is fine") whose output is an answer, not code you
   keep. No design doc, no spec file; anything you build stays labeled
@@ -169,14 +171,11 @@ human partner can override it:
   Understanding the kind of app is not enough — bounded means the flow
   you are changing is already here to read. If there is no existing
   flow to change, the task is not bounded. Ask the clarifying
-  questions that matter, then present a short design IN CHAT in one
-  message (the approaches on top, then a few sentences to a few short
-  paragraphs of design), and STOP. When nothing was open from the
-  start, your first message is that design. Implementation
-  starts only after your human partner says yes to that design — a
-  bounded task's approval is as hard a gate as an architectural
-  one. No spec file, no implementation plan document.
-- **Architectural** — new projects, new subsystems, changes that
+  questions that matter, present a short design IN CHAT (checklist
+  below), and STOP. Implementation starts only after your human partner
+  says yes to that design — a bounded task's approval is as hard a gate
+  as an architectural one. No spec file, no implementation plan document.
+- **Architectural** — new projects (beyond a Quick one-file tool), new subsystems, changes that
   restructure how components fit together or alter interfaces others
   depend on. Follow the full process in the checklist below, intent
   first.
@@ -194,12 +193,9 @@ redone for it.
 If this is really several independent projects, say so, agree on an
 order, and brainstorm them one at a time.
 
-Outside a software repo (a talk, a business, a renovation), "already
-here" means existing work your human partner has shown you. For the
-intent and the written design, pick a sensible place and say where;
-your human partner's preference overrides. "Commit" means saving them
-there. writing-plans is for software only; otherwise the last step is
-handing over the approved design.
+Outside a software repo (a talk, a business, a renovation): for the
+intent and the written design, pick a sensible place and say where; the
+rest is in [references/conversation.md](references/conversation.md).
 
 ## The Conversation
 
@@ -217,10 +213,6 @@ After the intent commit, the architectural path asks in later rounds
 instead (Checklist step 4). Use plain language, pitched just a little above where your human
 partner is. Match their vocabulary; never use process jargon. You never
 need to quote this skill to your human partner.
-
-Be clear and concise. Lead with what matters. Avoid jargon. When you
-report what you found, give them the most important findings and offer
-the rest.
 
 **Look things up; offer recon.**
 In the repo or the environment, look freely; for their own files and data outside the project, or the web, offer to look, say what you'd look for, and wait for their yes.
@@ -245,15 +237,13 @@ Every path except Quick ends with your human partner approving the required desi
 | "It's quick, I'll just do it" | Quick means nothing that matters is missing and no architectural trigger applies. A guess that matters makes it bounded; a new subsystem, a restructure, or an interface others depend on makes it architectural, however fully specified. |
 | "I'll call it bounded and skip the spec" | Reaching for a label to skip work IS the doubt — take the heavier path. |
 | "It's bounded and the design is obvious — I'll start while they read it" | The gate is the approval, not the design's length. Present, then stop until you hear yes. |
-| "I understand this kind of app, so it's bounded" | Bounded measures the repo, not your familiarity. A new project has no existing flow — it is architectural. |
+| "I understand this kind of app, so it's bounded" | Bounded measures the repo, not your familiarity. A new project beyond a Quick one-file tool has no existing flow — it is architectural. |
 | "The spike works, so I'll keep the code" | A spike's output is an answer. Keeping the code is a new request — size it. |
 | "It grew, but I'm almost done — no need to re-size" | Hidden complexity upgrades the path mid-task. Stop and say so. |
 | "They approved the spike, so the follow-up change is approved too" | Each task gets its own size and its own approval. |
 | "They said skip the questions, so the intent can go too" | On the architectural path the opt-out skips questions, not gates. Write the intent from the request and stop for acceptance. |
 | "I'll write the intent after the design, once I know what it is" | The intent is what the design is checked against. Write it first, get the yes, commit, then design. |
-| "Twelve questions, one per message, is thorough" | On the architectural path that is twelve round trips with no view of dependencies. Ask the frontier in one round with recommended answers. |
 | "I've answered their questions, so I'll write the design" | Lay out the approaches first, at the top of the design message (on bounded, when nothing was open from the start, that is your first message's short design). |
-| "I'll ask them to pick an approach first" | The approaches go at the top of the design message: one message, one approval. |
 | "They said 'sounds good' to the idea" | Approval covers what you showed them. A design you haven't shown them isn't approved. |
 
 ## Checklist
@@ -275,7 +265,7 @@ your path and complete them in order.
 **Bounded:**
 1. **Explore project context** — check files, docs, recent commits
 2. **Ask clarifying questions** — one at a time, the ones that matter
-3. **Present short design in chat** — one message (when nothing was open from the start, your first message): 2-3 ways with trade-offs (recommended first), the design for the recommended one (files touched, testing), and a "Calls I made" list
+3. **Present short design in chat** — one message (when nothing was open from the start, your first message; or shown with your first question): 2-3 ways with trade-offs (recommended first), the design for the recommended one (files touched, testing), and a "Calls I made" list
 4. **Get approval** — STOP and wait for an explicit yes; presenting the design and starting in the same breath is skipping the gate; a reply naming another way gets the design redone
 5. **Implement** — proceed with the normal development workflow (TDD applies); no plan document
 

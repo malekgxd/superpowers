@@ -77,6 +77,7 @@ digraph brainstorming {
     "Size: quick / spike / bounded / architectural" -> "Present question + probe (2-3 sentences)" [label="spike"];
     "Size: quick / spike / bounded / architectural" -> "Ask clarifying questions (bounded)" [label="bounded"];
     "Size: quick / spike / bounded / architectural" -> "Present short design in chat" [label="bounded, nothing open"];
+    "Size: quick / spike / bounded / architectural" -> "Present short design in chat" [label="bounded, shown with the first question"];
     "Size: quick / spike / bounded / architectural" -> "Explore project context" [label="architectural"];
     "Present question + probe (2-3 sentences)" -> "Human approves?";
     "Ask clarifying questions (bounded)" -> "Present short design in chat";
@@ -117,6 +118,7 @@ short in-chat design message (approaches on top) are the whole process.
 - If the project is too large for a single spec, help the user decompose into sub-projects: what are the independent pieces, how do they relate, what order should they be built? Then brainstorm the first sub-project through the normal design flow. Each sub-project gets its own intent → spec → challenge → plan → implementation cycle.
 - Bounded path only: ask questions one at a time, when anything is open, to refine the idea; only one question per message - if a topic needs more exploration, break it into multiple questions
 - Architectural path: the intent's Open questions carry the first question round (checklist step 2); later rounds (step 4) ask only what those answers opened
+- If they opted out of the questions: after the intent commit, skip the later rounds; the design message lists each open decision under "Calls I made". The builder check, challenge, and plan still run
 - Open questions until you know why; then named choices with your pick (see Get them describing)
 - Focus on understanding: purpose, constraints, success criteria
 
@@ -160,7 +162,7 @@ short in-chat design message (approaches on top) are the whole process.
 - Write the validated design (spec) to `docs/superpowers/specs/YYYY-MM-DD-<topic>-design.md`
   - Outside a software repo, pick a sensible place and say where; your human partner's preference overrides both.
 - Use elements-of-style:writing-clearly-and-concisely skill if available
-- Commit the design document to git
+- Commit the design document by path, so nothing else already staged goes in with it: `git add -- "<path>" && git commit -m "<message>" -- "<path>"`. Commit the intent the same way.
 
 **Spec Self-Review:**
 After writing the spec document, look at it with fresh eyes:
